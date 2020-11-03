@@ -15,40 +15,40 @@
 Name:           python3x-%{srcname}
 # When updating, update the bundled libraries versions bellow!
 # You can use vendor_meta.sh in the dist git repo
-Version:        19.2.3
-Release:        5%{?dist}
+Version:        19.3.1
+Release:        1%{?dist}
 Summary:        A tool for installing and managing Python packages
 
 # We bundle a lot of libraries with pip, which itself is under MIT license.
 # Here is the list of the libraries with corresponding licenses:
 
 # appdirs: MIT
+# certifi: MPLv2.0
+# chardet: LGPLv2
+# colorama: BSD
+# CacheControl: ASL 2.0
+# contextlib2: Python
 # distlib: Python
 # distro: ASL 2.0
 # html5lib: MIT
-# six: MIT
-# colorama: BSD
-# CacheControl: ASL 2.0
-# msgpack-python: ASL 2.0
-# lockfile: MIT
-# progress: ISC
+# idna: BSD
 # ipaddress: Python
+# msgpack: ASL 2.0
 # packaging: ASL 2.0 or BSD
 # pep517: MIT
+# progress: ISC
 # pyparsing: MIT
 # pytoml: MIT
-# retrying: ASL 2.0
 # requests: ASL 2.0
-# chardet: LGPLv2
-# idna: BSD
-# urllib3: MIT
-# certifi: MPLv2.0
+# retrying: ASL 2.0
 # setuptools: MIT
+# six: MIT
+# urllib3: MIT
 # webencodings: BSD
 
 License:        MIT and Python and ASL 2.0 and BSD and ISC and LGPLv2 and MPLv2.0 and (ASL 2.0 or BSD)
-URL:            http://www.pip-installer.org
-Source0:        %pypi_source
+URL:            https://pip.pypa.io/
+Source0:        https://github.com/pypa/pip/archive/%{version}/%{srcname}-%{version}.tar.gz
 
 BuildArch:      noarch
 # Exclude i686 arch. Due to a modularity issue it's being added to the
@@ -64,22 +64,10 @@ BuildRequires:  python38-setuptools-wheel
 BuildRequires:  python38-wheel-wheel
 %endif
 
-# to get tests:
-# git clone https://github.com/pypa/pip && cd pip
-# git checkout $VERSION && tar -czvf ../pip-$VERSION-tests.tar.gz tests/
-%if %{with tests}
-Source1:        pip-%{version}-tests.tar.gz
-%endif
-
 # Themes required to build the docs.
 %if %{with doc}
-Source2:        https://github.com/pypa/pypa-docs-theme/archive/%{pypa_theme_commit_hash}.tar.gz
-Source3:        https://github.com/python/python-docs-theme/archive/2018.2.tar.gz
-%endif
-
-%if %{with tests}
-# Fix expected output in test to not break with alpha/beta/rc Python versions
-Patch0:         https://github.com/pypa/pip/pull/6788.patch
+Source1:        https://github.com/pypa/pypa-docs-theme/archive/%{pypa_theme_commit_hash}.tar.gz
+Source2:        https://github.com/python/python-docs-theme/archive/2018.2.tar.gz
 %endif
 
 # Downstream only patch
@@ -98,6 +86,10 @@ Patch3:         remove-existing-dist-only-if-path-conflicts.patch
 # Use the system level root certificate instead of the one bundled in certifi
 # https://bugzilla.redhat.com/show_bug.cgi?id=1655253
 Patch4:         dummy-certifi.patch
+
+# Mark tests that need the Internet as network tests so we can skip them
+# https://github.com/pypa/pip/pull/7359
+Patch5:         network-tests.patch
 
 # Downstream only patch
 # Users might have local installations of pip from using
@@ -131,26 +123,26 @@ Packages" or "Pip Installs Python".
 %global bundled() %{expand:
 Provides: bundled(python%{1}dist(appdirs)) = 1.4.3
 Provides: bundled(python%{1}dist(CacheControl)) = 0.12.5
-Provides: bundled(python%{1}dist(certifi)) = 2019.6.16
+Provides: bundled(python%{1}dist(certifi)) = 2019.9.11
 Provides: bundled(python%{1}dist(chardet)) = 3.0.4
 Provides: bundled(python%{1}dist(colorama)) = 0.4.1
+Provides: bundled(python%{1}dist(contextlib2)) = 0.6.0
 Provides: bundled(python%{1}dist(distlib)) = 0.2.9.post0
 Provides: bundled(python%{1}dist(distro)) = 1.4.0
 Provides: bundled(python%{1}dist(html5lib)) = 1.0.1
 Provides: bundled(python%{1}dist(idna)) = 2.8
 Provides: bundled(python%{1}dist(ipaddress)) = 1.0.22
-Provides: bundled(python%{1}dist(lockfile)) = 0.12.2
-Provides: bundled(python%{1}dist(msgpack)) = 0.6.1
-Provides: bundled(python%{1}dist(packaging)) = 19.0
-Provides: bundled(python%{1}dist(pep517)) = 0.5.0
+Provides: bundled(python%{1}dist(msgpack)) = 0.6.2
+Provides: bundled(python%{1}dist(packaging)) = 19.2
+Provides: bundled(python%{1}dist(pep517)) = 0.7.0
 Provides: bundled(python%{1}dist(progress)) = 1.5
-Provides: bundled(python%{1}dist(pyparsing)) = 2.4.0
-Provides: bundled(python%{1}dist(pytoml)) = 0.1.20
+Provides: bundled(python%{1}dist(pyparsing)) = 2.4.2
+Provides: bundled(python%{1}dist(pytoml)) = 0.1.21
 Provides: bundled(python%{1}dist(requests)) = 2.22.0
 Provides: bundled(python%{1}dist(retrying)) = 1.3.3
-Provides: bundled(python%{1}dist(setuptools)) = 41.0.1
+Provides: bundled(python%{1}dist(setuptools)) = 41.4.0
 Provides: bundled(python%{1}dist(six)) = 1.12.0
-Provides: bundled(python%{1}dist(urllib3)) = 1.25.3
+Provides: bundled(python%{1}dist(urllib3)) = 1.25.6
 Provides: bundled(python%{1}dist(webencodings)) = 0.5.1
 }
 
@@ -236,29 +228,23 @@ A Python wheel of pip to use with venv.
 
 %prep
 %setup -q -n %{srcname}-%{version}
-%if %{with tests}
-tar -xf %{SOURCE1}
-%endif
 %if %{with doc}
 pushd docs/html
-tar -xf %{SOURCE2}
+tar -xf %{SOURCE1}
 mv pypa-docs-theme-%{pypa_theme_commit_hash} pypa
-tar -xf %{SOURCE3}
+tar -xf %{SOURCE2}
 mv python-docs-theme-2018.2 python-docs-theme
 popd
 %endif
 
-%if %{with tests}
-%patch0 -p1
-%endif
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
 %patch4 -p1
+%patch5 -p1
 
 # this goes together with patch4
 rm src/pip/_vendor/certifi/*.pem
-sed -i '/\.pem$/d' src/pip.egg-info/SOURCES.txt
 
 %if %{with tests}
 # tests expect wheels in here
@@ -417,6 +403,11 @@ fi
 %{python_wheeldir}/%{python_wheelname}
 
 %changelog
+* Thu Apr 23 2020 Lumír Balhar <lbalhar@redhat.com> - 19.3.1
+- Rebase to 19.3.1 to enable support for manylinux2014
+Resolves: rhbz#1827623
+- + some other fixes from Fedora 32 where we have the same version now
+
 * Mon Mar 09 2020 Tomas Orsava <torsava@redhat.com> - 19.2.3-5
 - Implement the alternatives system for the executables
 - Resolves: rhbz#1807041
@@ -705,9 +696,8 @@ Resolves: rhbz#1406922
 * Fri Jan 1 2010 Peter Halliday <phalliday@excelsiorsystems.net> - 0.6.1.4
 - fix dependency issue
 * Fri Dec 18 2009 Peter Halliday <phalliday@excelsiorsystems.net> - 0.6.1-2
-- fix spec file 
+- fix spec file
 * Thu Dec 17 2009 Peter Halliday <phalliday@excelsiorsystems.net> - 0.6.1-1
 - upgrade to 0.6.1 of pip
 * Mon Aug 31 2009 Peter Halliday <phalliday@excelsiorsystems.net> - 0.4-1
 - Initial package
-
