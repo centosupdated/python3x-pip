@@ -1,34 +1,29 @@
-From 8c58a99221415ca7c3d5ce50dcffefa14e421928 Mon Sep 17 00:00:00 2001
-From: Tomas Orsava <torsava@redhat.com>
-Date: Tue, 12 Nov 2019 17:24:20 +0100
-Subject: [PATCH] Subject: Prevent removing of the system packages installed
- under /usr/lib
+commit b6d5da6796801862eb751a93d507c343af0604d6
+Author: Victor Stinner <vstinner@redhat.com>
+Date:   Tue Sep 18 17:13:51 2018 +0200
 
-when pip install -U is executed.
-
-Resolves: rhbz#1550368
-
-Co-Authored-By: Michal Cyprian <m.cyprian@gmail.com>
-Co-Authored-By: Victor Stinner <vstinner@redhat.com>
----
- src/pip/_internal/legacy_resolve.py  |  5 ++++-
- src/pip/_internal/req/req_install.py |  3 ++-
- src/pip/_internal/utils/misc.py      | 11 +++++++++++
- 3 files changed, 17 insertions(+), 2 deletions(-)
+    Subject: Prevent removing of the system packages installed under /usr/lib
+    
+    when pip install -U is executed.
+    
+    Resolves: rhbz#1550368
+    
+    Co-Authored-By: Michal Cyprian <m.cyprian@gmail.com>
 
 diff --git a/src/pip/_internal/legacy_resolve.py b/src/pip/_internal/legacy_resolve.py
-index c24158f..bd92287 100644
+index 1d9229cb..3088d22d 100644
 --- a/src/pip/_internal/legacy_resolve.py
 +++ b/src/pip/_internal/legacy_resolve.py
-@@ -30,6 +30,7 @@ from pip._internal.exceptions import (
- )
+@@ -24,7 +24,7 @@ from pip._internal.exceptions import (
+ from pip._internal.req.constructors import install_req_from_req_string
  from pip._internal.utils.logging import indent_log
  from pip._internal.utils.misc import (
-+    dist_in_install_path,
-     dist_in_usersite,
-     ensure_dir,
-     normalize_version_info,
-@@ -224,7 +225,9 @@ class Resolver(object):
+-    dist_in_usersite, ensure_dir, normalize_version_info,
++    dist_in_install_path, dist_in_usersite, ensure_dir, normalize_version_info,
+ )
+ from pip._internal.utils.packaging import (
+     check_requires_python, get_requires_python,
+@@ -219,7 +219,9 @@ class Resolver(object):
          """
          # Don't uninstall the conflict if doing a user install and the
          # conflict is not a user install.
@@ -40,18 +35,19 @@ index c24158f..bd92287 100644
          req.satisfied_by = None
  
 diff --git a/src/pip/_internal/req/req_install.py b/src/pip/_internal/req/req_install.py
-index 5a8c0dc..f80ba87 100644
+index f5c93504..1096c397 100644
 --- a/src/pip/_internal/req/req_install.py
 +++ b/src/pip/_internal/req/req_install.py
-@@ -39,6 +39,7 @@ from pip._internal.utils.misc import (
-     ask_path_exists,
-     backup_dir,
-     display_path,
-+    dist_in_install_path,
-     dist_in_site_packages,
-     dist_in_usersite,
-     ensure_dir,
-@@ -461,7 +462,7 @@ class InstallRequirement(object):
+@@ -27,7 +27,7 @@ from pip._internal.utils.logging import indent_log
+ from pip._internal.utils.marker_files import PIP_DELETE_MARKER_FILENAME
+ from pip._internal.utils.misc import (
+     _make_build_dir, ask_path_exists, backup_dir, call_subprocess,
+-    display_path, dist_in_site_packages, dist_in_usersite, ensure_dir,
++    display_path, dist_in_install_path, dist_in_site_packages, dist_in_usersite, ensure_dir,
+     get_installed_version, redact_password_from_url, rmtree,
+ )
+ from pip._internal.utils.packaging import get_metadata
+@@ -427,7 +427,7 @@ class InstallRequirement(object):
                          "lack sys.path precedence to %s in %s" %
                          (existing_dist.project_name, existing_dist.location)
                      )
@@ -61,19 +57,20 @@ index 5a8c0dc..f80ba87 100644
          return True
  
 diff --git a/src/pip/_internal/utils/misc.py b/src/pip/_internal/utils/misc.py
-index b848263..5b75fed 100644
+index 61f74dc8..ffa8042c 100644
 --- a/src/pip/_internal/utils/misc.py
 +++ b/src/pip/_internal/utils/misc.py
-@@ -28,6 +28,7 @@ from pip._vendor.six.moves.urllib.parse import unquote as urllib_unquote
+@@ -30,7 +30,7 @@ from pip._vendor.six.moves.urllib.parse import unquote as urllib_unquote
+ 
  from pip import __version__
- from pip._internal.exceptions import CommandError
- from pip._internal.locations import (
-+    distutils_scheme,
-     get_major_minor_version,
-     site_packages,
-     user_site,
-@@ -389,6 +390,16 @@ def dist_in_site_packages(dist):
-     return dist_location(dist).startswith(normalize_path(site_packages))
+ from pip._internal.exceptions import CommandError, InstallationError
+-from pip._internal.locations import site_packages, user_site
++from pip._internal.locations import distutils_scheme, site_packages, user_site
+ from pip._internal.utils.compat import (
+     WINDOWS, console_to_str, expanduser, stdlib_pkgs, str_to_display,
+ )
+@@ -454,6 +454,16 @@ def dist_in_site_packages(dist):
+     ).startswith(normalize_path(site_packages))
  
  
 +def dist_in_install_path(dist):
@@ -89,6 +86,3 @@ index b848263..5b75fed 100644
  def dist_is_editable(dist):
      # type: (Distribution) -> bool
      """
--- 
-2.20.1
-
