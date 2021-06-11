@@ -19,7 +19,7 @@
 
 Name:           python3x-%{srcname}
 Version:        %{base_version}%{?prerel:~%{prerel}}
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        A tool for installing and managing Python packages
 
 # We bundle a lot of libraries with pip, which itself is under MIT license.
@@ -96,6 +96,11 @@ Patch4:         dummy-certifi.patch
 # In Fedora, we use that in ensurepip and users cannot do anything about it,
 # this warning is juts moot. Also, the warning breaks CPython test suite.
 Patch5:         nowarn-pip._internal.main.patch
+
+# Patch for CVE-2021-3572 - pip incorrectly handled unicode separators in git references
+# Upstream PR: https://github.com/pypa/pip/pull/9827
+# Bugzilla: https://bugzilla.redhat.com/show_bug.cgi?id=1962856
+Patch6:         CVE-2021-3572.patch
 
 # Downstream only patch
 # Users might have local installations of pip from using
@@ -218,7 +223,7 @@ Requires(postun): python%{python3_pkgversion}
 # Virtual provides for the packages bundled by pip:
 %{bundled %{python3_version}}
 
-%{crypt_compat_recommends %{python3_version}}
+%{crypt_compat_recommends %{python3_pkgversion}}
 
 %description -n python%{python3_pkgversion}-%{srcname}
 pip is a package management system used to install and manage software packages
@@ -244,7 +249,7 @@ Requires:       ca-certificates
 # Virtual provides for the packages bundled by pip:
 %{bundled %{python3_version}}
 
-%{crypt_compat_recommends %{python3_version}}
+%{crypt_compat_recommends %{python3_pkgversion}}
 
 %description -n python%{python3_pkgversion}-%{srcname}-wheel
 A Python wheel of pip to use with venv.
@@ -439,6 +444,10 @@ fi
 %{python_wheeldir}/%{python_wheelname}
 
 %changelog
+* Tue Jun 08 2021 Lumír Balhar <lbalhar@redhat.com> - 20.2.4-4
+- Fix for CVE-2021-3572 - pip incorrectly handled unicode separators in git references
+Resolves: rhbz#1962856
+
 * Wed Jan 06 2021 Tomas Orsava <torsava@redhat.com> - 20.2.4-3
 - Convert from Fedora to the python39 module in RHEL8
 - Resolves: rhbz#1877430
