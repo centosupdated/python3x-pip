@@ -16,7 +16,7 @@ Name:           python3x-%{srcname}
 # When updating, update the bundled libraries versions bellow!
 # You can use vendor_meta.sh in the dist git repo
 Version:        19.3.1
-Release:        5%{?dist}
+Release:        6%{?dist}
 Summary:        A tool for installing and managing Python packages
 
 # We bundle a lot of libraries with pip, which itself is under MIT license.
@@ -100,6 +100,10 @@ Patch6:         CVE-2021-3572.patch
 # Tracking bug: https://bugzilla.redhat.com/show_bug.cgi?id=1968074
 # Upstream fix: https://github.com/urllib3/urllib3/commit/2d4a3fee6de2fa45eb82169361918f759269b4ec
 Patch7:         CVE-2021-33503.patch
+
+# Prevent infinite recursion with pip wheel with $TMPDIR in $PWD
+# https://github.com/pypa/pip/pull/7873
+Patch8:         fix-tmpdir-infinite-recursion.patch
 
 # Downstream only patch
 # Users might have local installations of pip from using
@@ -256,6 +260,7 @@ popd
 %patch5 -p1
 %patch6 -p1
 %patch7 -p1
+%patch8 -p1
 
 # this goes together with patch4
 rm src/pip/_vendor/certifi/*.pem
@@ -420,6 +425,10 @@ fi
 %{python_wheeldir}/%{python_wheelname}
 
 %changelog
+* Tue May 24 2022 Orion Poplawski <orion@nwra.com> - 19.3.1-6
+- Backport patch to fix infinite recursion with pip wheel with $TMPDIR in $PWD
+- Resolves: rhbz#2090006
+
 * Thu Oct 14 2021 Charalampos Stratakis <cstratak@redhat.com> - 19.3.1-5
 - Remove bundled windows executables
 - Resolves: rhbz#2006789
